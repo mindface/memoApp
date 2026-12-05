@@ -742,6 +742,85 @@ class ConceptViewModel(application: Application, savedStateHandle: SavedStateHan
         _viewOffset.value = Offset(newOffsetX, newOffsetY)
     }
 
+    fun focusOnElement(element: CanvasElement, canvasWidth: Float, canvasHeight: Float) {
+        if (canvasWidth <= 0f || canvasHeight <= 0f) return
+        val centerX = element.x + element.width / 2f
+        val centerY = element.y + element.height / 2f
+
+        val fitScaleX = canvasWidth / (element.width * 2f).coerceAtLeast(100f)
+        val fitScaleY = canvasHeight / (element.height * 2f).coerceAtLeast(100f)
+        val targetScale = minOf(fitScaleX, fitScaleY).coerceIn(0.5f, 2.5f)
+
+        val targetOffsetX = canvasWidth / 2f - centerX * targetScale
+        val targetOffsetY = canvasHeight / 2f - centerY * targetScale
+
+        _viewScale.value = targetScale
+        _viewOffset.value = Offset(targetOffsetX, targetOffsetY)
+    }
+
+    fun smartZoom(canvasWidth: Float, canvasHeight: Float) {
+        val selected = _selectedElement.value
+        if (selected != null) {
+            focusOnElement(selected, canvasWidth, canvasHeight)
+        } else {
+            fitToScreen(canvasWidth, canvasHeight)
+        }
+    }
+
+    fun zoomIn(canvasWidth: Float, canvasHeight: Float) {
+        if (canvasWidth <= 0f || canvasHeight <= 0f) return
+        val oldScale = _viewScale.value
+        val newScale = (oldScale * 1.25f).coerceAtMost(5.0f)
+        if (newScale == oldScale) return
+
+        val cx = canvasWidth / 2f
+        val cy = canvasHeight / 2f
+        val oldOffset = _viewOffset.value
+        val scaleRatio = newScale / oldScale
+        val newOffset = Offset(
+            cx - (cx - oldOffset.x) * scaleRatio,
+            cy - (cy - oldOffset.y) * scaleRatio
+        )
+        _viewScale.value = newScale
+        _viewOffset.value = newOffset
+    }
+
+    fun zoomOut(canvasWidth: Float, canvasHeight: Float) {
+        if (canvasWidth <= 0f || canvasHeight <= 0f) return
+        val oldScale = _viewScale.value
+        val newScale = (oldScale * 0.8f).coerceAtLeast(0.1f)
+        if (newScale == oldScale) return
+
+        val cx = canvasWidth / 2f
+        val cy = canvasHeight / 2f
+        val oldOffset = _viewOffset.value
+        val scaleRatio = newScale / oldScale
+        val newOffset = Offset(
+            cx - (cx - oldOffset.x) * scaleRatio,
+            cy - (cy - oldOffset.y) * scaleRatio
+        )
+        _viewScale.value = newScale
+        _viewOffset.value = newOffset
+    }
+
+    fun resetZoom(canvasWidth: Float, canvasHeight: Float) {
+        if (canvasWidth <= 0f || canvasHeight <= 0f) return
+        val oldScale = _viewScale.value
+        if (oldScale == 1.0f) return
+        val newScale = 1.0f
+
+        val cx = canvasWidth / 2f
+        val cy = canvasHeight / 2f
+        val oldOffset = _viewOffset.value
+        val scaleRatio = newScale / oldScale
+        val newOffset = Offset(
+            cx - (cx - oldOffset.x) * scaleRatio,
+            cy - (cy - oldOffset.y) * scaleRatio
+        )
+        _viewScale.value = newScale
+        _viewOffset.value = newOffset
+    }
+
     fun saveCanvasElements(context: Context) {
         // Redirect legacy save to local-only for safety, or prompt user.
         // Given the request, we'll make this a dual-save or just keep it for internal use.
