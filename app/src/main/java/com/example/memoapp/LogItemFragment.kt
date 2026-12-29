@@ -38,6 +38,7 @@ class LogItemFragment : Fragment() {
     private lateinit var scaleGestureDetector: ScaleGestureDetector
 
     private var showModal by mutableStateOf(false)
+    private var showTimelineModal by mutableStateOf(false)
     private var isSharedState by mutableStateOf(false)
     private var editorContentText by mutableStateOf("")
 
@@ -108,6 +109,22 @@ class LogItemFragment : Fragment() {
                 LogItemDetailModal(
                     isShared = isSharedState,
                     noteContent = binding.editLogItemContent.text.toString(),
+                    startTime = existingItem?.startTime ?: "09:00",
+                    endTime = existingItem?.endTime ?: "18:00",
+                    isScheduleEnabled = existingItem?.isScheduleEnabled ?: false,
+                    onSaveSchedule = { start, end, enabled ->
+                        val itemToSave = existingItem ?: repository.create(
+                            binding.editLogItemTitle.text.toString().ifBlank { "無題ログ" },
+                            binding.editLogItemContent.text.toString()
+                        )
+                        val updated = itemToSave.copy(startTime = start, endTime = end, isScheduleEnabled = enabled)
+                        repository.save(updated)
+                        existingItem = updated
+                    },
+                    onOpenSchedulePage = {
+                        showModal = false
+                        showTimelineModal = true
+                    },
                     onToggleShare = { shared ->
                         isSharedState = shared
                         syncLogItemToCloud(shared)
@@ -128,6 +145,11 @@ class LogItemFragment : Fragment() {
                         editorContentText = updated
                     },
                     onDismiss = { showModal = false }
+                )
+            } else if (showTimelineModal) {
+                com.example.memoapp.ui.log.ScheduleTimelineModal(
+                    logItems = repository.getAll(),
+                    onDismiss = { showTimelineModal = false }
                 )
             }
         }

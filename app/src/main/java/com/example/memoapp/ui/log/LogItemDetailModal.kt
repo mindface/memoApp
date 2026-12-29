@@ -19,6 +19,11 @@ import kotlinx.coroutines.launch
 fun LogItemDetailModal(
     isShared: Boolean,
     noteContent: String,
+    startTime: String = "",
+    endTime: String = "",
+    isScheduleEnabled: Boolean = false,
+    onSaveSchedule: ((String, String, Boolean) -> Unit)? = null,
+    onOpenSchedulePage: (() -> Unit)? = null,
     onToggleShare: (Boolean) -> Unit,
     onSymbolize: () -> Unit,
     onShareExternally: () -> Unit,
@@ -35,11 +40,14 @@ fun LogItemDetailModal(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         dragHandle = { BottomSheetDefaults.DragHandle() },
-        containerColor = Color.White
+        containerColor = Color.White,
+        contentWindowInsets = { WindowInsets.ime }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 32.dp)
         ) {
             Text(
@@ -122,6 +130,84 @@ fun LogItemDetailModal(
                     Icon(painter = painterResource(id = android.R.drawable.ic_menu_slideshow), contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("小窓", fontSize = 12.sp)
+                }
+            }
+
+            // Schedule Registration Card (Right below 小窓 button)
+            var editStart by remember(startTime) { mutableStateOf(startTime.ifEmpty { "09:00" }) }
+            var editEnd by remember(endTime) { mutableStateOf(endTime.ifEmpty { "18:00" }) }
+            var editEnabled by remember(isScheduleEnabled) { mutableStateOf(isScheduleEnabled) }
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F9FA))
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "⏰ スケジュール時間帯の登録",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Switch(
+                            checked = editEnabled,
+                            onCheckedChange = {
+                                editEnabled = it
+                                onSaveSchedule?.invoke(editStart, editEnd, it)
+                            }
+                        )
+                    }
+
+                    if (editEnabled) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = editStart,
+                                onValueChange = {
+                                    editStart = it
+                                    onSaveSchedule?.invoke(it, editEnd, editEnabled)
+                                },
+                                label = { Text("開始", fontSize = 10.sp) },
+                                modifier = Modifier.weight(1f),
+                                textStyle = MaterialTheme.typography.bodySmall,
+                                singleLine = true
+                            )
+                            Text("〜", fontSize = 12.sp)
+                            OutlinedTextField(
+                                value = editEnd,
+                                onValueChange = {
+                                    editEnd = it
+                                    onSaveSchedule?.invoke(editStart, it, editEnabled)
+                                },
+                                label = { Text("終了", fontSize = 10.sp) },
+                                modifier = Modifier.weight(1f),
+                                textStyle = MaterialTheme.typography.bodySmall,
+                                singleLine = true
+                            )
+                        }
+                    }
+
+                    if (onOpenSchedulePage != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { onOpenSchedulePage() },
+                            modifier = Modifier.fillMaxWidth().height(36.dp),
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text("📅 スケジュール別ページで表示", fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                        }
+                    }
                 }
             }
 

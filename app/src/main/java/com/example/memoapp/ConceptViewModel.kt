@@ -821,6 +821,68 @@ class ConceptViewModel(application: Application, savedStateHandle: SavedStateHan
         _viewOffset.value = newOffset
     }
 
+    fun copyLlmContextToClipboard(context: Context) {
+        val title = _conceptTitle.value.ifBlank { "Untitled Canvas" }
+        val sortedElements = elements.sortedWith(compareBy({ it.y }, { it.x }))
+
+        val sb = StringBuilder()
+        sb.appendLine("# キャンバス構成データ: $title")
+        sb.appendLine("要素数: ${sortedElements.size}")
+        sb.appendLine()
+
+        sb.appendLine("## 要素一覧 (配置順: 上→下、左→右):")
+        sortedElements.forEachIndexed { index, el ->
+            val typeName = when (el.type) {
+                "RECTANGLE" -> "四角形"
+                "CIRCLE" -> "円"
+                "TEXT" -> "テキスト"
+                "ARROW" -> "矢印"
+                "URL" -> "URLリンク"
+                "IMAGE" -> "画像"
+                else -> el.type
+            }
+            val contentStr = if (el.text.isNotBlank()) "「${el.text}」" else "(テキストなし)"
+            val boundsStr = "座標(x:${el.x.toInt()}, y:${el.y.toInt()}, w:${el.width.toInt()}, h:${el.height.toInt()})"
+            val linkStr = if (!el.linkedItemId.isNullOrBlank()) " [リンク: ${el.linkedItemType ?: "ITEM"} (${el.linkedItemId})]" else ""
+
+            sb.appendLine("${index + 1}. [$typeName] $contentStr - $boundsStr$linkStr")
+        }
+
+        sb.appendLine()
+        sb.appendLine("## JSON形式構造データ (LLM解析・更新用):")
+        sb.appendLine("```json")
+        try {
+            val jsonArray = sortedElements.map { el ->
+                mapOf(
+                    "id" to el.id,
+                    "type" to el.type,
+                    "text" to el.text,
+                    "x" to el.x,
+                    "y" to el.y,
+                    "width" to el.width,
+                    "height" to el.height,
+                    "rotation" to el.rotation,
+                    "linkedItemId" to el.linkedItemId,
+                    "linkedItemType" to el.linkedItemType
+                )
+            }
+            val gson = com.google.gson.GsonBuilder().setPrettyPrinting().create()
+            sb.appendLine(gson.toJson(mapOf("title" to title, "elements" to jsonArray)))
+        } catch (_: Exception) {
+            sb.appendLine("[]")
+        }
+        sb.appendLine("```")
+
+        val generatedText = sb.toString()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val clip = android.content.ClipData.newPlainText("canvas_llm_context", generatedText)
+        clipboard.setPrimaryClip(clip)
+
+        viewModelScope.launch {
+            _exportResult.emit("LLM用データをクリップボードにコピーしました")
+        }
+    }
+
     fun saveCanvasElements(context: Context) {
         // Redirect legacy save to local-only for safety, or prompt user.
         // Given the request, we'll make this a dual-save or just keep it for internal use.

@@ -191,6 +191,7 @@ fun ConceptScreen(
                     onSaveLocal = { viewModel.saveLocalOnly(context) },
                     onSaveFirebase = { viewModel.saveToFirebase(context) },
                     onExportImage = { viewModel.exportCanvasAsImage(context) },
+                    onCopyLlmContext = { viewModel.copyLlmContextToClipboard(context) },
                     modifier = Modifier.align(Alignment.TopStart)
                 )
 

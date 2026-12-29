@@ -9,5 +9,8 @@ data class LogItem(
     val updatedAt: String,
     val isShared: Boolean = false,
     val targetMinutes: Int = 0,
-    val elapsedSeconds: Long = 0L
+    val elapsedSeconds: Long = 0L,
+    val startTime: String = "",
+    val endTime: String = "",
+    val isScheduleEnabled: Boolean = false
 )

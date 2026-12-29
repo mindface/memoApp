@@ -80,6 +80,8 @@ class FloatingTimerService : Service() {
                 var isRunning by remember { mutableStateOf(true) }
                 var targetMinutes by remember { mutableIntStateOf(initialTarget) }
                 var hasNotified by remember { mutableStateOf(false) }
+                var autoCloseOnFinish by remember { mutableStateOf(true) }
+                var isCountdown by remember { mutableStateOf(false) }
                 
                 var offsetX by remember { mutableFloatStateOf(params.x.toFloat()) }
                 var offsetY by remember { mutableFloatStateOf(params.y.toFloat()) }
@@ -91,27 +93,40 @@ class FloatingTimerService : Service() {
                     }
                 }
 
-                LaunchedEffect(isRunning, elapsedSeconds, targetMinutes) {
+                // Target minutes completion check & auto-close trigger
+                LaunchedEffect(isRunning, elapsedSeconds, targetMinutes, autoCloseOnFinish) {
                     if (isRunning && targetMinutes > 0 && !hasNotified) {
-                        if (elapsedSeconds >= targetMinutes * 60) {
+                        if (elapsedSeconds >= targetMinutes * 60L) {
                             hasNotified = true
+                            isRunning = false
                             showNotification(appContext, title, targetMinutes)
+                            android.widget.Toast.makeText(appContext, "「$title」のタイマーが終了しました", android.widget.Toast.LENGTH_LONG).show()
+                            if (autoCloseOnFinish) {
+                                delay(500L)
+                                stopSelf()
+                            }
                         }
                     }
                 }
 
-                val hours = elapsedSeconds / 3600
-                val minutes = (elapsedSeconds % 3600) / 60
-                val seconds = elapsedSeconds % 60
-                val timeString = if (hours > 0) {
-                    String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
+                val displaySeconds = if (isCountdown && targetMinutes > 0) {
+                    (targetMinutes * 60L - elapsedSeconds).coerceAtLeast(0L)
                 } else {
-                    String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
+                    elapsedSeconds
+                }
+
+                val hours = displaySeconds / 3600
+                val minutes = (displaySeconds % 3600) / 60
+                val seconds = displaySeconds % 60
+                val timeString = if (hours > 0) {
+                    String.format(java.util.Locale.US, "%02d:%02d:%02d", hours, minutes, seconds)
+                } else {
+                    String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
                 }
 
                 Card(
                     modifier = Modifier
-                        .width(260.dp)
+                        .width(270.dp)
                         .padding(8.dp)
                         .pointerInput(Unit) {
                             detectDragGestures { change, dragAmount ->
@@ -146,35 +161,61 @@ class FloatingTimerService : Service() {
 
                         Spacer(modifier = Modifier.height(4.dp))
 
-                        Text(
-                            text = timeString,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontSize = 28.sp,
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Target minutes configuration row
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("目標通知(分):", fontSize = 12.sp, color = Color.Gray)
+                            Text(
+                                text = timeString,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontSize = 28.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { isCountdown = !isCountdown },
+                                contentPadding = PaddingValues(2.dp)
+                            ) {
+                                Text(if (isCountdown) "カウントダウン" else "経過時間", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Target minutes configuration row
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("目標通知(分):", fontSize = 11.sp, color = Color.Gray)
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 OutlinedButton(
                                     onClick = { if (targetMinutes > 0) targetMinutes -= 5 },
-                                    contentPadding = PaddingValues(4.dp),
+                                    contentPadding = PaddingValues(2.dp),
                                     modifier = Modifier.size(28.dp)
                                 ) { Text("-", fontSize = 10.sp) }
-                                Text("${targetMinutes}分", fontSize = 12.sp)
+                                Text("${targetMinutes}分", fontSize = 11.sp)
                                 OutlinedButton(
                                     onClick = { targetMinutes += 1; hasNotified = false },
-                                    contentPadding = PaddingValues(4.dp),
+                                    contentPadding = PaddingValues(2.dp),
                                     modifier = Modifier.size(28.dp)
                                 ) { Text("+", fontSize = 10.sp) }
                             }
+                        }
+
+                        // Auto-close toggle row
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("完了時に自動で閉じる", fontSize = 11.sp, color = Color.Gray)
+                            Switch(
+                                checked = autoCloseOnFinish,
+                                onCheckedChange = { autoCloseOnFinish = it },
+                                modifier = Modifier.height(24.dp)
+                            )
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))

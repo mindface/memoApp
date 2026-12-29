@@ -15,6 +15,17 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:listitem="@layout/item_note" />
 
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fab_schedule_timeline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:text="📅 1日スケジュール"
+        app:icon="@android:drawable/ic_menu_today"
+        app:layout_constraintBottom_toTopOf="@id/fab_add_log_item"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_add_log_item"
         android:layout_width="wrap_content"
@@ -25,5 +36,10 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:srcCompat="@android:drawable/ic_input_add" />
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/compose_view_timeline"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
