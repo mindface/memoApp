@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -26,6 +28,8 @@ class LogItemListFragment : Fragment() {
         return binding.root
     }
 
+    private var showTimelineModal by androidx.compose.runtime.mutableStateOf(false)
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         repository = LogItemRepository(requireContext().applicationContext)
@@ -34,7 +38,22 @@ class LogItemListFragment : Fragment() {
         binding.fabAddLogItem.setOnClickListener {
             findNavController().navigate(R.id.action_LogItemListFragment_to_LogItemFragment)
         }
-        
+        binding.fabScheduleTimeline.setOnClickListener {
+            showTimelineModal = true
+        }
+
+        setupTimelineModal()
+    }
+
+    private fun setupTimelineModal() {
+        binding.composeViewTimeline.setContent {
+            if (showTimelineModal) {
+                com.example.memoapp.ui.log.ScheduleTimelineModal(
+                    logItems = items,
+                    onDismiss = { showTimelineModal = false }
+                )
+            }
+        }
     }
 
     override fun onResume() {

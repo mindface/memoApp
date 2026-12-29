@@ -70,6 +70,9 @@ class LogItemRepository(context: Context) {
         val createdAt = metadata["createdAt"] ?: ""
         val updatedAt = metadata["updatedAt"] ?: ""
         val isShared = metadata["isShared"]?.toBoolean() ?: false
+        val startTime = metadata["startTime"] ?: ""
+        val endTime = metadata["endTime"] ?: ""
+        val isScheduleEnabled = metadata["isScheduleEnabled"]?.toBoolean() ?: false
 
         val bodyLines = lines.subList(headerEnd + 1, lines.size)
         val titleLineIndex = bodyLines.indexOfFirst { it.startsWith("# ") }
@@ -89,7 +92,17 @@ class LogItemRepository(context: Context) {
         
         val content = contentLines.joinToString("\n")
 
-        return LogItem(id, title, content, createdAt, updatedAt, isShared)
+        return LogItem(
+            id = id,
+            title = title,
+            content = content,
+            createdAt = createdAt,
+            updatedAt = updatedAt,
+            isShared = isShared,
+            startTime = startTime,
+            endTime = endTime,
+            isScheduleEnabled = isScheduleEnabled
+        )
     }
 
     private fun LogItem.toMarkdown(): String = buildString {
@@ -98,6 +111,9 @@ class LogItemRepository(context: Context) {
         appendLine("createdAt: $createdAt")
         appendLine("updatedAt: $updatedAt")
         appendLine("isShared: $isShared")
+        appendLine("startTime: $startTime")
+        appendLine("endTime: $endTime")
+        appendLine("isScheduleEnabled: $isScheduleEnabled")
         appendLine("---")
         appendLine()
         appendLine("# ${title.ifBlank { "無題" }}")

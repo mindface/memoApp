@@ -228,4 +228,22 @@
         app:layout_constraintTop_toTopOf="@+id/button_to_reformation"
         app:layout_constraintBottom_toBottomOf="@+id/button_to_reformation" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/button_to_schedule"
+        style="@style/Widget.Material3.Button.ElevatedButton"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="📅 1日スケジュール確認"
+        android:textSize="14sp"
+        app:icon="@android:drawable/ic_menu_today"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/button_to_reformation" />
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/compose_view_home_schedule"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

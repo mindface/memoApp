@@ -4,6 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import com.example.memoapp.databinding.FragmentHomeBinding
@@ -14,6 +17,7 @@ class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private lateinit var auth: FirebaseAuth
+    private var showScheduleModal by mutableStateOf(false)
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -41,6 +45,10 @@ class HomeFragment : Fragment() {
             findNavController().navigate(R.id.action_HomeFragment_to_LogItemListFragment)
         }
 
+        binding.buttonToSchedule.setOnClickListener {
+            showScheduleModal = true
+        }
+
         binding.buttonToConcepts.setOnClickListener {
             findNavController().navigate(R.id.action_HomeFragment_to_ConceptListFragment)
         }
@@ -64,6 +72,20 @@ class HomeFragment : Fragment() {
         binding.buttonLogout.setOnClickListener {
             auth.signOut()
             findNavController().navigate(R.id.action_HomeFragment_to_LoginFragment)
+        }
+
+        setupScheduleModal()
+    }
+
+    private fun setupScheduleModal() {
+        binding.composeViewHomeSchedule.setContent {
+            if (showScheduleModal) {
+                val repository = LogItemRepository(requireContext().applicationContext)
+                com.example.memoapp.ui.log.ScheduleTimelineModal(
+                    logItems = repository.getAll(),
+                    onDismiss = { showScheduleModal = false }
+                )
+            }
         }
     }
 

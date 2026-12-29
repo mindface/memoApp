@@ -25,6 +25,7 @@ fun ConceptToolbar(
     onSaveLocal: () -> Unit,
     onSaveFirebase: () -> Unit,
     onExportImage: () -> Unit,
+    onCopyLlmContext: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -120,6 +121,13 @@ fun ConceptToolbar(
                 iconRes = android.R.drawable.ic_menu_gallery,
                 contentDescription = "Export Image",
                 onClick = onExportImage
+            )
+
+            // LLM Context Copy Button
+            ToolbarButton(
+                iconRes = android.R.drawable.ic_menu_share,
+                contentDescription = "Copy LLM Context",
+                onClick = onCopyLlmContext
             )
         }
     }
