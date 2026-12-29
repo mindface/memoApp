@@ -156,6 +156,7 @@ fun ConceptScreen(
                 viewOffset = viewOffset,
                 viewScale = viewScale,
                 isGridEnabled = isGridEnabled,
+                currentMode = mode,
                 onSelectElement = { viewModel.selectElement(it) },
                 onCanvasClick = { x, y ->
                     when (mode) {
@@ -185,7 +186,7 @@ fun ConceptScreen(
                     isReFormation = isReFormation,
                     onModeChange = { viewModel.setMode(it) },
                     onAddImageClick = onDirectAddImage,
-                    onFitToScreen = { viewModel.fitToScreen(canvasSize.width, canvasSize.height) },
+                    onFitToScreen = { viewModel.smartZoom(canvasSize.width, canvasSize.height) },
                     onToggleGrid = { viewModel.toggleGrid() },
                     onSaveLocal = { viewModel.saveLocalOnly(context) },
                     onSaveFirebase = { viewModel.saveToFirebase(context) },
@@ -198,10 +199,22 @@ fun ConceptScreen(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(16.dp)
-                        .background(Color.Black.copy(alpha = 0.5f))
-                        .padding(4.dp),
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     color = Color.White
                 )
+
+                // オブジェクト操作中 (selectedElement != null) は自動非表示
+                if (selectedElement == null) {
+                    ConceptZoomControls(
+                        currentScale = viewScale,
+                        onZoomIn = { viewModel.zoomIn(canvasSize.width, canvasSize.height) },
+                        onZoomOut = { viewModel.zoomOut(canvasSize.width, canvasSize.height) },
+                        onResetZoom = { viewModel.resetZoom(canvasSize.width, canvasSize.height) },
+                        onSmartZoom = { viewModel.smartZoom(canvasSize.width, canvasSize.height) },
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                    )
+                }
             } else {
                 FloatingActionButton(
                     onClick = { viewModel.toggleUiVisible() },

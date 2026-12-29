@@ -37,6 +37,7 @@ fun ConceptCanvas(
     viewOffset: Offset,
     viewScale: Float,
     isGridEnabled: Boolean,
+    currentMode: com.example.memoapp.ConceptMode = com.example.memoapp.ConceptMode.ADD_RECT,
     onSelectElement: (CanvasElement?) -> Unit,
     onCanvasClick: (Float, Float) -> Unit,
     onElementUpdate: (CanvasElement) -> Unit,
@@ -74,6 +75,7 @@ fun ConceptCanvas(
 
     val textMeasurer = rememberTextMeasurer()
     val selectionColor = Color(0xFF4285F4)
+    val textBoundsCache = remember { mutableStateMapOf<String, Rect>() }
 
     // Helper to get measured bounds of an element
     fun getElementBounds(el: CanvasElement, resizeDelta: Offset = Offset.Zero): Rect {
@@ -84,6 +86,10 @@ fun ConceptCanvas(
             w = (200f + resizeDelta.x).coerceAtLeast(100f)
             h = (60f + resizeDelta.y).coerceAtLeast(40f)
         } else if (el.type == "TEXT") {
+            val cacheKey = "${el.id}_${el.text}_${el.fontSize}_${el.x}_${el.y}"
+            if (resizeDelta == Offset.Zero && textBoundsCache.containsKey(cacheKey)) {
+                return textBoundsCache[cacheKey]!!
+            }
             val fontSize = (el.fontSize + resizeDelta.y).coerceAtLeast(10f)
             val layout = textMeasurer.measure(
                 el.text,
@@ -93,6 +99,11 @@ fun ConceptCanvas(
             )
             w = layout.size.width.toFloat()
             h = layout.size.height.toFloat()
+            val bounds = Rect(el.x, el.y, el.x + w, el.y + h)
+            if (resizeDelta == Offset.Zero) {
+                textBoundsCache[cacheKey] = bounds
+            }
+            return bounds
         } else {
             w = (w + resizeDelta.x).coerceAtLeast(50f)
             h = (h + resizeDelta.y).coerceAtLeast(50f)
@@ -101,9 +112,9 @@ fun ConceptCanvas(
         return Rect(el.x, el.y, el.x + w, el.y + h)
     }
 
-    // Auto-update newly added elements
-    LaunchedEffect(currentElements) {
-        currentElements.forEach { element ->
+    // Auto-update newly added elements (only trigger when elements count changes to avoid infinite loop)
+    LaunchedEffect(elements.size) {
+        elements.forEach { element ->
             if (element.linkedItemId != null && element.width != 200f) {
                 currentOnElementUpdate(element.copy(width = 200f, height = 60f))
             } else if (element.type == "TEXT" && element.width <= 1f && element.text.isNotEmpty()) {
@@ -126,8 +137,8 @@ fun ConceptCanvas(
                     val sel = currentSelectedElement
                     val bounds = sel?.let { getElementBounds(it) }
                     
-                    val rotationHandleHit = sel != null && !sel.isLocked && bounds != null && isOnRotationHandle(sel, cx, cy, bounds)
-                    val resizeHandleHit = sel != null && !sel.isLocked && bounds != null && isOnHandle(sel, cx, cy, bounds)
+                    val rotationHandleHit = sel != null && !sel.isLocked && bounds != null && isOnRotationHandle(sel, cx, cy, bounds, scale)
+                    val resizeHandleHit = sel != null && !sel.isLocked && bounds != null && isOnHandle(sel, cx, cy, bounds, scale)
                     
                     val bodyHit = currentElements.findLast { el ->
                         contains(el, cx, cy, getElementBounds(el))
@@ -163,16 +174,11 @@ fun ConceptCanvas(
                         if (isMultiTouch) everMultiTouch = true
                         
                         if (isMultiTouch) {
-                            val zoomAmount = event.calculateZoom()
+                            // ピンチ操作による拡大縮小は無効化(1f)。拡大縮小は右下ボタンでのみ行う。
                             val panAmount = event.calculatePan()
-                            val centroid = event.calculateCentroid(useCurrent = false)
 
-                            if (zoomAmount != 1f || panAmount != Offset.Zero) {
-                                val oldScale = scale
-                                val newScale = (oldScale * zoomAmount).coerceIn(0.1f, 5f)
-                                val scaleRatio = newScale / oldScale
-                                offset = centroid - (centroid - offset) * scaleRatio + panAmount
-                                scale = newScale
+                            if (panAmount != Offset.Zero) {
+                                offset += panAmount
                                 currentOnViewStateUpdate(offset, scale)
                             }
                             activeElementId = null
@@ -616,14 +622,17 @@ private fun contains(el: CanvasElement, cx: Float, cy: Float, bounds: Rect): Boo
     return rotatedPoint.x >= left && rotatedPoint.x <= left + hitW && rotatedPoint.y >= top && rotatedPoint.y <= top + hitH
 }
 
-private fun isOnHandle(el: CanvasElement, cx: Float, cy: Float, bounds: Rect): Boolean {
+private fun isOnHandle(el: CanvasElement, cx: Float, cy: Float, bounds: Rect, scale: Float): Boolean {
     val rotatedPoint = rotatePoint(Offset(cx, cy), bounds.center, -el.rotation)
-    val hs = 40f
+    val safeScale = if (scale > 0.001f) scale else 1f
+    val hs = (35f / safeScale).coerceAtLeast(20f)
     return rotatedPoint.x >= bounds.right - hs && rotatedPoint.x <= bounds.right + hs && rotatedPoint.y >= bounds.bottom - hs && rotatedPoint.y <= bounds.bottom + hs
 }
 
-private fun isOnRotationHandle(el: CanvasElement, cx: Float, cy: Float, bounds: Rect): Boolean {
-    val handlePos = rotatePoint(Offset(bounds.left + bounds.width / 2, bounds.top - 60f), bounds.center, el.rotation)
+private fun isOnRotationHandle(el: CanvasElement, cx: Float, cy: Float, bounds: Rect, scale: Float): Boolean {
+    val safeScale = if (scale > 0.001f) scale else 1f
+    val handlePos = rotatePoint(Offset(bounds.left + bounds.width / 2, bounds.top - (60f / safeScale)), bounds.center, el.rotation)
     val dx = cx - handlePos.x; val dy = cy - handlePos.y
-    return (dx * dx + dy * dy) <= 50f * 50f
+    val hitRadius = (35f / safeScale).coerceAtLeast(20f)
+    return (dx * dx + dy * dy) <= hitRadius * hitRadius
 }
